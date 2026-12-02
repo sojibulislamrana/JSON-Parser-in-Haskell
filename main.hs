@@ -55,8 +55,24 @@ jsonBool = f <$> (stringP "true" <|> stringP "false")
           f "false" = JsonBool False
           f _       = undefined
 
+spanP :: (Char -> Bool) -> Parser String
+spanP f = Parser $ \input ->
+           let (token, rest) = span f input
+             in Just (rest, token)
+
+notNull :: Parser [a] -> Parser [a]
+notNull (Parser p) = Parser $ \input -> do
+             (input', xs) <- p input
+             if null xs
+                 then Nothing
+                 else Just (input', xs)
+
+jsonNumber :: Parser JsonValue
+jsonNumber = f <$> notNull (spanP isDigit)
+    where f ds = JsonNumber $ read ds
+
 jsonValue :: Parser JsonValue
-jsonValue = undefined
+jsonValue = jsonNull <|> jsonBool <|> jsonNumber
 
 main :: IO ()
 main = undefined
